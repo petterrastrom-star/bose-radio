@@ -8,7 +8,8 @@ Det här programmet gör att de fungerar igen, **utan ny hårdvara och utan skä
 3. Programmet hämtar kanalen från Sveriges Radio och skickar den till högtalaren med **AirPlay**.
    Ljudet går direkt över nätet. **Datorns eget ljud används inte och påverkas inte.**
 
-Av-knappen och volymknapparna på högtalaren fungerar som vanligt. Trycker man på en knapp när
+Av-knappen och volymknapparna på högtalaren fungerar som vanligt. Man kan också spela från mobilen med
+AirPlay som vanligt: då backar radion och låter mobilen spela. Ett tryck på en knapp startar radion igen. Trycker man på en knapp när
 högtalaren är avstängd, vaknar den och spelar. Det tar ca 4 sekunder från tryck till ljud.
 
 Testat med Bose SoundTouch 10 (firmware 27.0.6). Bör fungera med andra SoundTouch-modeller som har AirPlay.

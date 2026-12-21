@@ -23,6 +23,7 @@ from typing import Optional
 import aiohttp
 from aiohttp import web
 import pyatv
+import pyatv.exceptions
 from pyatv.const import Protocol
 from pyatv.interface import MediaMetadata
 from pyatv.protocols.raop import audio_source as _pyatv_audio_source
@@ -228,11 +229,32 @@ class Player:
             self.status = "Stoppad"
             log.info("Stoppade uppspelningen")
 
+    @staticmethod
+    def _speaker_hung_up(e: BaseException) -> bool:
+        """Var det högtalaren som lade på (och inte radiokanalen som strulade)?"""
+        seen = 0
+        while e is not None and seen < 10:
+            if isinstance(e, (pyatv.exceptions.ConnectionLostError, ConnectionRefusedError)):
+                return True
+            if "not connected to remote" in str(e) or "Connection refused" in str(e):
+                return True
+            e = e.__cause__ or e.__context__
+            seen += 1
+        return False
+
+    async def speaker_reachable(self) -> bool:
+        try:
+            await self.speaker.api("info")
+            return True
+        except Exception:
+            return False
+
     async def _run(self, entry: dict) -> None:
         """Spela kanalen. Försök igen om strömmen bryts."""
         failures = 0
         while True:
             atv = None
+            hung_up = False
             started = time.time()
             try:
                 url = await self.sr.url_for(int(entry["sr_kanal"]))
@@ -252,10 +274,19 @@ class Player:
                 raise
             except Exception as e:
                 log.warning("Uppspelningen avbröts: %s: %s", type(e).__name__, e)
+                hung_up = self._speaker_hung_up(e)
             finally:
                 if atv:
                     atv.close()
-            # Kom hit = strömmen bröts. Försök igen, med längre paus om det upprepas.
+            # Kom hit = strömmen bröts. Lade högtalaren på fast den går att nå?
+            # Då har någon annan (t.ex. en mobil) tagit över med AirPlay: backa,
+            # ta inte tillbaka den. Nästa knapptryck startar radion igen.
+            if hung_up and await self.speaker_reachable():
+                log.info("Högtalaren lade på (någon annan tog över). Radion backar.")
+                self.status = "Någon annan tog över högtalaren"
+                self.current = None
+                return
+            # Annars: försök igen, med längre paus om det upprepas.
             failures = 0 if time.time() - started > 60 else failures + 1
             if failures >= 6:
                 self.status = f"Fel: kunde inte spela {entry['namn']}"
