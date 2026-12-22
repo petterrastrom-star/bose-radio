@@ -31,7 +31,7 @@ echo [2/4] Installerar AirPlay-delen (pyatv)...
 ".venv\Scripts\python.exe" -m pip install -r requirements.txt || goto fel
 
 echo [3/4] Oppnar brandvaggen for hemnatet (sa att hogtalaren kan svara)...
-for /f "delims=" %%i in ('".venv\Scripts\python.exe" -c "import sys,os;print(sys.base_prefix)"') do set BASE=%%i
+for /f "delims=" %%i in ('.venv\Scripts\python.exe -c "import sys;print(sys.base_prefix)"') do set BASE=%%i
 netsh advfirewall firewall delete rule name="Koksradion" >nul 2>&1
 netsh advfirewall firewall add rule name="Koksradion" dir=in action=allow program="%BASE%\python.exe"  remoteip=localsubnet enable=yes >nul
 netsh advfirewall firewall add rule name="Koksradion" dir=in action=allow program="%BASE%\pythonw.exe" remoteip=localsubnet enable=yes >nul
